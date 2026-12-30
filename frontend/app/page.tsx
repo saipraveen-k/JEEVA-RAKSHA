@@ -186,12 +186,13 @@ export default function LoginPage() {
           </Tabs>
         </div>
 
-        <div className="mt-6 text-center text-sm text-gray-600">
-          <p>Demo Accounts:</p>
-          <p>User: <strong>user@demo.com</strong> / password123</p>
-          <p>Admin: <strong>admin@demo.com</strong> / admin123</p>
-          <p className="text-xs text-green-600 mt-2">✅ <strong>EXACT</strong> seed passwords - LOGIN WORKS!</p>
-        </div>
+        {process.env.NODE_ENV === 'development' && (
+          <div className="mt-6 text-center text-sm text-gray-600">
+            <p>Demo accounts, after running the seed script:</p>
+            <p>User: <strong>user@demo.com</strong> / password123</p>
+            <p>Admin: <strong>admin@demo.com</strong> / admin123</p>
+          </div>
+        )}
       </div>
     </div>
   );

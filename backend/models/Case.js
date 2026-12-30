@@ -82,7 +82,7 @@ const caseSchema = new mongoose.Schema({
 });
 
 // Auto-assign priority based on description and animal type
-caseSchema.pre('save', function(next) {
+caseSchema.pre('save', function() {
   // Only set priority on creation
   if (this.isNew) {
     const description = this.description.toLowerCase();
@@ -103,7 +103,6 @@ caseSchema.pre('save', function(next) {
     }
   }
   
-  next();
 });
 
 // Index for location-based queries

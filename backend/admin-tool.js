@@ -1,8 +1,9 @@
+require('dotenv').config();
 const mongoose = require('mongoose');
 const User = require('./models/User');
 
 // Connect to MongoDB
-mongoose.connect('mongodb://localhost:27017/jeeva-raksha')
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/jeeva-raksha')
   .then(() => console.log('MongoDB Connected'))
   .catch(err => console.log('MongoDB Error:', err.message));
 
@@ -27,7 +28,6 @@ const createAdminUser = async (name, email, password) => {
     await adminUser.save();
     console.log(`✅ Admin user created successfully!`);
     console.log(`📧 Email: ${email}`);
-    console.log(`🔑 Password: ${password}`);
     console.log(`👤 Name: ${name}`);
     console.log(`🎭 Role: admin`);
     
@@ -110,12 +110,6 @@ const main = async () => {
         await updateUserRole(args[1], args[2]);
         break;
 
-      case 'demo':
-        console.log('🚀 Creating demo admin user...');
-        await createAdminUser('Admin Demo', 'admin@demo.com', 'admin123');
-        await listAllUsers();
-        break;
-
       default:
         console.log('🛠️  Admin User Management Tool');
         console.log('');
@@ -123,13 +117,11 @@ const main = async () => {
         console.log('  create <name> <email> <password>  - Create new admin user');
         console.log('  list                              - List all users');
         console.log('  update <email> <role>             - Update user role');
-        console.log('  demo                              - Create demo admin user');
         console.log('');
         console.log('Examples:');
-        console.log('  node admin-tool.js create "John Admin" john@admin.com password123');
+        console.log('  node admin-tool.js create "John Admin" john@admin.com "a long password"');
         console.log('  node admin-tool.js list');
         console.log('  node admin-tool.js update user@example.com admin');
-        console.log('  node admin-tool.js demo');
         break;
     }
   } catch (error) {

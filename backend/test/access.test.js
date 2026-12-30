@@ -62,3 +62,13 @@ test('only admins receive the live feed', async () => {
   sockets.forEach((s) => s.close());
   assert.deepEqual(received, ['boss']);
 });
+
+test('the photo check needs a sign-in', async () => {
+  const send = (headers) => {
+    const body = new FormData();
+    body.append('image', new Blob(['x'], { type: 'image/png' }), 'dog.png');
+    return fetch(`${url}/api/vision-check`, { method: 'POST', headers, body });
+  };
+  assert.equal((await send({})).status, 401);
+  assert.equal((await send({ Authorization: `Bearer ${tokens.asha.jwt}` })).status, 200);
+});

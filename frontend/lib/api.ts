@@ -50,6 +50,16 @@ api.interceptors.response.use(
 );
 
 export const apiService = {
+  // Photo check: is there an animal in the picture?
+  checkPhoto: async (image: File) => {
+    const formData = new FormData();
+    formData.append('image', image);
+    const { data } = await api.post('/vision-check', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
+
   // Auth endpoints
   login: async (email: string, password: string) => {
     try {

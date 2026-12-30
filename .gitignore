@@ -26,3 +26,4 @@ venv/
 build/
 .next/
 !.env.example
+*.tsbuildinfo
