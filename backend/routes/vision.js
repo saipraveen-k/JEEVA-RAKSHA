@@ -1,6 +1,7 @@
 const express = require('express');
 const multer = require('multer');
 const axios = require('axios');
+const { auth } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -22,8 +23,8 @@ const upload = multer({
 
 // @route   POST /api/vision-check
 // @desc    Check if uploaded image contains an animal
-// @access  Public
-router.post('/', upload.single('image'), async (req, res) => {
+// @access  Private
+router.post('/', auth, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ 
@@ -38,14 +39,11 @@ router.post('/', upload.single('image'), async (req, res) => {
     // Try Google Vision API first (if API key is available)
     let visionResult;
     if (process.env.GOOGLE_VISION_API_KEY) {
-      try {
-        visionResult = await checkWithGoogleVision(base64Image);
-      } catch (error) {
-        console.log('Google Vision failed, falling back to mock detection:', error.message);
-        visionResult = await mockAnimalDetection(base64Image);
-      }
+      visionResult = await checkWithGoogleVision(base64Image);
+    } else if (process.env.NODE_ENV === 'production') {
+      return res.status(503).json({ success: false, message: "Photo checks aren't set up" });
     } else {
-      // Fallback to mock detection for demo purposes
+      // Made-up answers, for demos without a Google Vision key
       visionResult = await mockAnimalDetection(base64Image);
     }
 
@@ -55,7 +53,7 @@ router.post('/', upload.single('image'), async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Vision check error:', error);
+    console.error('Vision check error:', error.message);
     res.status(500).json({
       success: false,
       message: 'Error processing image',

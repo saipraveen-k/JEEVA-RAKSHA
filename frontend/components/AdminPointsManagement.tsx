@@ -14,57 +14,35 @@ interface UserWithPoints {
   createdAt: string;
 }
 
-interface AdminPointsManagementProps {
-  refreshTrigger?: number;
-}
-
-export default function AdminPointsManagement({ refreshTrigger }: AdminPointsManagementProps) {
+export default function AdminPointsManagement() {
   const [users, setUsers] = useState<UserWithPoints[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState<UserWithPoints | null>(null);
   const [pointsToAdd, setPointsToAdd] = useState('');
   const [updating, setUpdating] = useState(false);
 
+  const fetchUsers = () =>
+    apiService
+      .getUsers()
+      .then((data) => {
+        if (data.success) {
+          setUsers(data.users.sort((a: UserWithPoints, b: UserWithPoints) => b.points - a.points));
+        }
+      })
+      .catch(() => toast.error('Could not load the users'))
+      .finally(() => setLoading(false));
+
   useEffect(() => {
     fetchUsers();
-  }, [refreshTrigger]);
-
-  const fetchUsers = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('http://localhost:5000/api/users', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      const data = await response.json();
-      
-      if (data.success) {
-        setUsers(data.users.sort((a: UserWithPoints, b: UserWithPoints) => b.points - a.points));
-      }
-    } catch (error) {
-      console.error('Error fetching users:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, []);
 
   const handleAddPoints = async () => {
     if (!selectedUser || !pointsToAdd) return;
 
     try {
       setUpdating(true);
-      const response = await fetch(`http://localhost:5000/api/users/${selectedUser._id}/points`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ points: parseInt(pointsToAdd) })
-      });
+      const data = await apiService.addUserPoints(selectedUser._id, parseInt(pointsToAdd));
 
-      const data = await response.json();
-      
       if (data.success) {
         toast.success(`Added ${pointsToAdd} points to ${selectedUser.name}`);
         setPointsToAdd('');
@@ -74,7 +52,7 @@ export default function AdminPointsManagement({ refreshTrigger }: AdminPointsMan
         toast.error(data.message || 'Failed to add points');
       }
     } catch (error) {
-      toast.error('Error adding points');
+      toast.error(error instanceof Error ? error.message : 'Failed to add points');
     } finally {
       setUpdating(false);
     }

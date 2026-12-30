@@ -52,14 +52,14 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/username/jeeva-raksha"
+    "url": "https://github.com/saipraveen-k/JEEVA-RAKSHA"
   },
   "bugs": {
-    "url": "https://github.com/username/jeeva-raksha/issues"
+    "url": "https://github.com/saipraveen-k/JEEVA-RAKSHA/issues"
   },
-  "homepage": "https://github.com/username/jeeva-raksha#readme",
+  "homepage": "https://github.com/saipraveen-k/JEEVA-RAKSHA#readme",
   "engines": {
-    "node": ">=18.0.0",
+    "node": ">=20.19.0",
     "npm": ">=8.0.0"
   },
   "devDependencies": {

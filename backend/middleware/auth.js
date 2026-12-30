@@ -36,5 +36,15 @@ const adminAuth = async (req, res, next) => {
   }
 };
 
-module.exports = { auth, adminAuth };
+const isAdminToken = async (token) => {
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id).select('role');
+    return user?.role === 'admin';
+  } catch {
+    return false;
+  }
+};
+
+module.exports = { auth, adminAuth, isAdminToken };
 

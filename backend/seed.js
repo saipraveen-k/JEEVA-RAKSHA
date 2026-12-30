@@ -1,9 +1,10 @@
+require('dotenv').config();
 const mongoose = require('mongoose');
 const User = require('./models/User');
 const Case = require('./models/Case');
 
 // MongoDB connection
-mongoose.connect('mongodb://localhost:27017/jeeva-raksha')
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/jeeva-raksha')
 .then(() => {
   console.log('Connected to MongoDB');
   seedData();
@@ -14,6 +15,14 @@ mongoose.connect('mongodb://localhost:27017/jeeva-raksha')
 
 const seedData = async () => {
   try {
+    // The demo passwords are public, and seeding erases everything.
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Refusing to add demo accounts in production.');
+    }
+    if ((await User.exists({})) && !process.argv.includes('--reset')) {
+      throw new Error('This database already has users. Run "node seed.js --reset" to erase it and add demo data.');
+    }
+
     // Clear existing data
     await User.deleteMany({});
     await Case.deleteMany({});

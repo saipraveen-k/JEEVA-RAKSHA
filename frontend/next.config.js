@@ -1,12 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    domains: ['localhost'],
+    remotePatterns: [{ protocol: 'http', hostname: 'localhost' }],
   },
-  experimental: {
-    // Fix for hashSalt error in newer Next.js versions
-    esmExternals: false,
-  },
-}
+};
 
-module.exports = nextConfig
+module.exports = nextConfig;

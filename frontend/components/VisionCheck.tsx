@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Camera, CheckCircle, XCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { apiService } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -29,15 +30,7 @@ export default function VisionCheck({ imageFile, onValidationComplete }: VisionC
     setResult(null);
 
     try {
-      const formData = new FormData();
-      formData.append('image', imageFile);
-
-      const response = await fetch('http://localhost:5000/api/vision-check', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await response.json();
+      const data = await apiService.checkPhoto(imageFile);
 
       if (data.success) {
         const visionResult = {
@@ -53,15 +46,7 @@ export default function VisionCheck({ imageFile, onValidationComplete }: VisionC
       }
     } catch (error) {
       console.error('Vision check error:', error);
-      setError('Network error. Please try again.');
-      // For demo purposes, provide mock result on error
-      const mockResult = {
-        isAnimal: Math.random() > 0.3,
-        confidence: Math.floor(Math.random() * 40) + 60,
-        source: 'Mock Detection (Demo Mode)'
-      };
-      setResult(mockResult);
-      onValidationComplete(mockResult);
+      setError("The photo couldn't be checked. Try again.");
     } finally {
       setChecking(false);
     }
@@ -158,7 +143,7 @@ export default function VisionCheck({ imageFile, onValidationComplete }: VisionC
                   <AlertTriangle className="w-4 h-4 text-yellow-600 mt-0.5" />
                   <div className="text-sm text-yellow-800">
                     <p className="font-medium">Note:</p>
-                    <p>The AI couldn't detect an animal in this image. You can still submit the case if you're sure it contains an animal.</p>
+                    <p>The AI couldn&apos;t detect an animal in this image. You can still submit the case if you&apos;re sure it contains an animal.</p>
                   </div>
                 </div>
               </div>

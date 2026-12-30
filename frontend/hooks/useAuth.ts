@@ -17,32 +17,32 @@ export const useAuth = () => {
   const [authChecked, setAuthChecked] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    checkAuth();
-  }, []);
-
-  const checkAuth = async () => {
-    setLoading(true);
+  // Trust the saved session only after the server accepts its token
+  const checkAuth = () => {
     const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
+    const session: Promise<User | null> =
+      token && userData
+        ? apiService.getCurrentUser().then(() => JSON.parse(userData))
+        : Promise.resolve(null);
 
-    if (token && userData) {
-      try {
-        const parsedUser = JSON.parse(userData);
-        await apiService.getCurrentUser();
-        setUser(parsedUser);
-      } catch (error) {
+    return session
+      .catch((error) => {
         console.error('Token invalid:', error);
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-        setUser(null);
-      }
-    } else {
-      setUser(null);
-    }
-    setLoading(false);
-    setAuthChecked(true);
+        return null;
+      })
+      .then((sessionUser) => {
+        setUser(sessionUser);
+        setLoading(false);
+        setAuthChecked(true);
+      });
   };
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
 
   const login = async (email: string, password: string) => {
     try {
