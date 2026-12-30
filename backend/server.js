@@ -11,6 +11,7 @@ const authRoutes = require('./routes/auth');
 const caseRoutes = require('./routes/cases');
 const userRoutes = require('./routes/users');
 const visionRoutes = require('./routes/vision');
+const { isAdminToken } = require('./middleware/auth');
 
 const app = express();
 const server = http.createServer(app);
@@ -69,9 +70,12 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/jeeva-rak
 io.on('connection', (socket) => {
   console.log('Client connected:', socket.id);
   
-  socket.on('join-admin-room', () => {
-    socket.join('admin-room');
-    console.log('Admin joined room');
+  // The admin feed carries reporters' names, emails and locations.
+  socket.on('join-admin-room', async () => {
+    if (await isAdminToken(socket.handshake.auth?.token)) {
+      socket.join('admin-room');
+      console.log('Admin joined room');
+    }
   });
   
   socket.on('disconnect', () => {

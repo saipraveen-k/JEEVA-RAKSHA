@@ -160,7 +160,7 @@ router.get('/:id', auth, async (req, res) => {
     }
 
     // Check if user has access to this case
-    if (req.user.role !== 'admin' && caseItem.createdBy.toString() !== req.user._id.toString()) {
+    if (req.user.role !== 'admin' && !caseItem.createdBy?._id.equals(req.user._id)) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
