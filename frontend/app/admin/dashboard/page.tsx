@@ -39,6 +39,23 @@ function AdminDashboard() {
     resolved: 0
   });
 
+  const fetchCases = () =>
+    apiService
+      .getCases()
+      .then((response) => {
+        if (response.success) setCases(response.cases);
+      })
+      .catch(() => toast.error('Failed to fetch cases'))
+      .finally(() => setDataLoading(false));
+
+  const fetchStats = () =>
+    apiService
+      .getStats()
+      .then((response) => {
+        if (response.success) setStats(response.stats);
+      })
+      .catch((error) => console.error('Failed to fetch stats:', error));
+
   // Real-time updates
   useRealtimeUpdates({
     enabled: isAuthenticated && isAdmin,
@@ -74,33 +91,6 @@ function AdminDashboard() {
       fetchStats();
     }
   }, [isAuthenticated, isAdmin, loading, router]);
-
-  const fetchCases = async () => {
-    try {
-      setDataLoading(true);
-      const response = await apiService.getCases();
-      
-      if (response.success) {
-        setCases(response.cases);
-      }
-    } catch (error) {
-      toast.error('Failed to fetch cases');
-    } finally {
-      setDataLoading(false);
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const response = await apiService.getStats();
-      
-      if (response.success) {
-        setStats(response.stats);
-      }
-    } catch (error) {
-      console.error('Failed to fetch stats:', error);
-    }
-  };
 
   const updateCaseStatus = async (caseId: string, status: string) => {
     try {
@@ -394,7 +384,7 @@ function AdminDashboard() {
             
             {/* Points Tab */}
             {activeTab === 'points' && (
-              <AdminPointsManagement refreshTrigger={Date.now()} />
+              <AdminPointsManagement />
             )}
             
             {/* Map Tab */}

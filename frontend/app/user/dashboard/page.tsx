@@ -48,6 +48,15 @@ export default function UserDashboard() {
     confidence: number;
   } | null>(null);
 
+  const fetchCases = () =>
+    apiService
+      .getCases()
+      .then((response) => {
+        if (response.success) setCases(response.cases);
+      })
+      .catch(() => toast.error('Failed to fetch cases'))
+      .finally(() => setDataLoading(false));
+
   useEffect(() => {
     if (!loading && !isAuthenticated) {
       router.push('/');
@@ -63,21 +72,6 @@ export default function UserDashboard() {
       fetchCases();
     }
   }, [isAuthenticated, loading, router, user?.role]);
-
-  const fetchCases = async () => {
-    try {
-      setDataLoading(true);
-      const response = await apiService.getCases();
-      
-      if (response.success) {
-        setCases(response.cases);
-      }
-    } catch (error) {
-      toast.error('Failed to fetch cases');
-    } finally {
-      setDataLoading(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -143,7 +143,7 @@ export default function VisionCheck({ imageFile, onValidationComplete }: VisionC
                   <AlertTriangle className="w-4 h-4 text-yellow-600 mt-0.5" />
                   <div className="text-sm text-yellow-800">
                     <p className="font-medium">Note:</p>
-                    <p>The AI couldn't detect an animal in this image. You can still submit the case if you're sure it contains an animal.</p>
+                    <p>The AI couldn&apos;t detect an animal in this image. You can still submit the case if you&apos;re sure it contains an animal.</p>
                   </div>
                 </div>
               </div>

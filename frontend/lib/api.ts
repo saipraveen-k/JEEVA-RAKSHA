@@ -166,6 +166,15 @@ export const apiService = {
     }
   },
 
+  addUserPoints: async (id: string, points: number) => {
+    try {
+      const response = await api.post(`/users/${id}/points`, { points });
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to add points');
+    }
+  },
+
   getUserStats: async () => {
     try {
       const response = await api.get('/users/stats');

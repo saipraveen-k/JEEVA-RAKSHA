@@ -19,118 +19,69 @@ interface UseGeolocationReturn extends GeolocationState {
   clearLocation: () => void;
 }
 
-export const useGeolocation = (): UseGeolocationReturn => {
-  const [state, setState] = useState<GeolocationState>({
-    location: null,
-    loading: false,
-    error: null,
-    accuracy: null,
+const EMPTY: GeolocationState = { location: null, loading: false, error: null, accuracy: null };
+
+const getPosition = (options: PositionOptions) =>
+  new Promise<GeolocationPosition>((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
   });
 
-  const fetchLocation = useCallback(async () => {
-    // Check if geolocation is supported
-    if (!navigator.geolocation) {
-      setState(prev => ({
-        ...prev,
-        loading: false,
-        error: 'Geolocation is not supported by your browser',
-      }));
-      return;
-    }
+const messageFor = (error: unknown) => {
+  if (!(error instanceof GeolocationPositionError)) return 'Unable to fetch your location';
+  switch (error.code) {
+    case error.PERMISSION_DENIED:
+      return 'Location access denied. Allow location access for this site and try again.';
+    case error.POSITION_UNAVAILABLE:
+      return 'Location information is unavailable.';
+    default:
+      return 'Location request timed out. Please try again.';
+  }
+};
 
-    if (!window.isSecureContext) {
-      setState(prev => ({
-        ...prev,
-        loading: false,
-        error: 'Location requires a secure context (localhost/https). Please open the app directly in your browser.',
-      }));
-      return;
-    }
-
-    setState(prev => ({ ...prev, loading: true, error: null }));
-
-    try {
-      const getPosition = (options: PositionOptions) =>
-        new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, options);
-        });
-
-      let position: GeolocationPosition;
-      try {
-        position = await getPosition({
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0,
-        });
-      } catch {
-        // Fallback mode for devices/browsers that time out with high accuracy enabled.
-        position = await getPosition({
-          enableHighAccuracy: false,
-          timeout: 15000,
-          maximumAge: 60000,
-        });
+// Never rejects: a failure comes back as a state with an error message.
+const locate = async (): Promise<GeolocationState> => {
+  if (!navigator.geolocation) {
+    return { ...EMPTY, error: 'Geolocation is not supported by your browser' };
+  }
+  if (!window.isSecureContext) {
+    return { ...EMPTY, error: 'Location needs a secure (https) page.' };
+  }
+  try {
+    // Some devices time out in high-accuracy mode, so try again without it.
+    const { coords } = await getPosition({ enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }).catch(
+      (error: GeolocationPositionError) => {
+        if (error.code === error.PERMISSION_DENIED) throw error;
+        return getPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
       }
+    );
+    return { ...EMPTY, location: { lat: coords.latitude, lng: coords.longitude }, accuracy: coords.accuracy };
+  } catch (error) {
+    return { ...EMPTY, error: messageFor(error) };
+  }
+};
 
-      const { latitude, longitude, accuracy } = position.coords;
+export const useGeolocation = (): UseGeolocationReturn => {
+  const [state, setState] = useState<GeolocationState>({ ...EMPTY, loading: true });
 
-      setState({
-        location: { lat: latitude, lng: longitude },
-        loading: false,
-        error: null,
-        accuracy: accuracy,
-      });
-
-      console.log('📍 Location fetched successfully:', {
-        lat: latitude,
-        lng: longitude,
-        accuracy: `${accuracy.toFixed(2)}m`,
-      });
-    } catch (error) {
-      let errorMessage = 'Unable to fetch your location';
-      
-      if (error instanceof GeolocationPositionError) {
-        switch (error.code) {
-          case error.PERMISSION_DENIED:
-            errorMessage = 'Location access denied. Allow location permission for localhost and retry.';
-            break;
-          case error.POSITION_UNAVAILABLE:
-            errorMessage = 'Location information is unavailable.';
-            break;
-          case error.TIMEOUT:
-            errorMessage = 'Location request timed out. Please try again.';
-            break;
-          default:
-            errorMessage = 'An unknown error occurred while fetching location.';
-        }
-      }
-
-      setState(prev => ({
-        ...prev,
-        loading: false,
-        error: errorMessage,
-      }));
-
-      console.error('❌ Geolocation error:', error);
-    }
-  }, []);
-
-  const clearLocation = useCallback(() => {
-    setState({
-      location: null,
-      loading: false,
-      error: null,
-      accuracy: null,
-    });
-  }, []);
-
-  // Auto-fetch location on mount
+  // Ask for the location as soon as the page opens
   useEffect(() => {
-    fetchLocation();
-  }, [fetchLocation]);
+    let active = true;
+    locate().then((result) => {
+      if (active) setState(result);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  return {
-    ...state,
-    fetchLocation,
-    clearLocation,
-  };
+  const fetchLocation = useCallback(async () => {
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    const result = await locate();
+    // Keep the last known location if a retry fails
+    setState((prev) => (result.location ? result : { ...prev, loading: false, error: result.error }));
+  }, []);
+
+  const clearLocation = useCallback(() => setState(EMPTY), []);
+
+  return { ...state, fetchLocation, clearLocation };
 };

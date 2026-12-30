@@ -41,15 +41,12 @@ export const useRealtimeUpdates = ({
     if (!socketRef.current) {
       const token = localStorage.getItem('token');
       
-      if (!token) {
-        setConnectionError('No authentication token found');
-        return;
-      }
+      if (!token) return;
 
       // Dynamically import socket.io-client to avoid SSR issues
       import('socket.io-client').then(({ default: io }) => {
         try {
-          const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api').replace('/api', '');
+          const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
           const socket = io(apiUrl, {
             auth: {
               token: token
